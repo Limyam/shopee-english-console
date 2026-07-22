@@ -26,12 +26,12 @@
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, "PingFang SC", "Microsoft Yahei", system-ui, sans-serif;
-    min-height:100vh;
     min-height: 100dvh;
-    padding: 20px 14px calc(20px + env(safe-area-inset-bottom, 0px));
+    padding: 16px 12px calc(16px + env(safe-area-inset-bottom, 0px));
     -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
   }
-  .wrap{max-width: 760px; margin: 0 auto;}
+  .wrap{max-width: 760px; margin: 0 auto; padding-bottom: 60px;}
 
   /* header */
   header{
@@ -191,6 +191,13 @@
     white-space: nowrap;
     -webkit-tap-highlight-color: rgba(255,176,32,0.15);
   }
+  /* 扩大触摸区域 — 手机手指友好 */
+  .en .w::before{
+    content: '';
+    position: absolute;
+    top: -8px; bottom: -8px;
+    left: -3px; right: -3px;
+  }
   .en .w:hover{
     background: rgba(255,176,32,0.10);
     border-bottom-color: var(--amber);
@@ -214,41 +221,45 @@
     white-space: pre;
   }
 
-  /* ─── 单词释义弹窗 (tooltip) ─── */
+  /* ─── 单词释义弹窗 ─── */
+  /* 大屏: 浮动 tooltip / 小屏: 底部横条 */
   .word-tip{
     position: fixed;
     z-index: 1000;
-    max-width: min(300px, calc(100vw - 24px));
-    background: #1a2430;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 10px 14px;
     font-size: 14px;
     line-height: 1.5;
     color: var(--text);
-    box-shadow: 0 6px 24px rgba(0,0,0,0.5);
     pointer-events: none;
     opacity: 0;
-    transition: opacity .15s;
+    transition: opacity .2s, transform .2s;
   }
   .word-tip.show{
     opacity: 1;
     pointer-events: auto;
   }
-  .word-tip .tip-word{
+  /* 桌面: 浮动气泡 */
+  .word-tip.tip-float{
+    max-width: min(300px, calc(100vw - 24px));
+    background: #1a2430;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 14px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.5);
+  }
+  .word-tip.tip-float .tip-word{
     font-weight: 700;
     color: var(--teal);
     font-size: 13px;
   }
-  .word-tip .tip-meaning{
+  .word-tip.tip-float .tip-meaning{
     margin-top: 2px;
   }
-  .word-tip .tip-notfound{
+  .word-tip.tip-float .tip-notfound{
     color: var(--text-dim);
     font-style: italic;
     font-size: 12px;
   }
-  .word-tip .tip-arrow{
+  .word-tip.tip-float .tip-arrow{
     position: absolute;
     width: 8px; height: 8px;
     background: #1a2430;
@@ -256,6 +267,57 @@
     border-top: 1px solid var(--line);
     transform: rotate(45deg);
     top: -5px;
+  }
+
+  /* 手机: 底部横条 */
+  .word-tip.tip-bottombar{
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    background: #1a2430;
+    border-top: 1px solid var(--line);
+    padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.6);
+    border-radius: 16px 16px 0 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transform: translateY(100%);
+  }
+  .word-tip.tip-bottombar.show{
+    transform: translateY(0);
+  }
+  .word-tip.tip-bottombar .tip-word{
+    font-weight: 700;
+    color: var(--teal);
+    font-size: 14px;
+    white-space: nowrap;
+    min-width: fit-content;
+  }
+  .word-tip.tip-bottombar .tip-meaning{
+    font-size: 14px;
+    flex: 1;
+  }
+  .word-tip.tip-bottombar .tip-notfound{
+    color: var(--text-dim);
+    font-style: italic;
+    font-size: 13px;
+  }
+  .word-tip.tip-bottombar .tip-arrow{ display: none; }
+  .word-tip.tip-bottombar .tip-close{
+    flex-shrink: 0;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+    border: none;
+    color: var(--text-dim);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
   }
 
   /* ─── play button ─── */
@@ -362,10 +424,11 @@
 </div>
 
 <!-- ─── 单词释义弹窗 ─── -->
-<div class="word-tip" id="wordTip">
+<div class="word-tip tip-float" id="wordTip">
   <div class="tip-arrow"></div>
   <div class="tip-word" id="tipWord"></div>
   <div class="tip-meaning" id="tipMeaning"></div>
+  <button class="tip-close" id="tipClose">✕</button>
 </div>
 
 <!-- ─── 数据层 ─── -->
@@ -469,7 +532,13 @@ function playSequence(list, index){
 const WORD_TIP    = document.getElementById('wordTip');
 const TIP_WORD    = document.getElementById('tipWord');
 const TIP_MEANING = document.getElementById('tipMeaning');
+const TIP_CLOSE   = document.getElementById('tipClose');
 let  activeWordEl = null;
+
+/** 是否为手机窄屏（使用底部横条模式） */
+function isMobileScreen(){
+  return window.innerWidth < 520;
+}
 
 /** 把英文句子拆成带 span 的 HTML */
 function renderEnglish(sentence) {
@@ -478,9 +547,6 @@ function renderEnglish(sentence) {
   return tokens.map(t => {
     const isWord = /^[A-Za-z]/.test(t);
     if (!isWord) {
-      // 纯空白字符用 pre 保留空格
-      const sp = /^\s+$/.test(t) ? t : t.replace(/\s/g, '');
-      // 标点符号保留原样，不需要点击
       return `<span class="w-space">${escapeHtml(t)}</span>`;
     }
     return `<span class="w" data-word="${escapeHtml(t)}">${escapeHtml(t)}</span>`;
@@ -489,6 +555,88 @@ function renderEnglish(sentence) {
 
 function escapeHtml(s){
   return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/** 显示单词释义 */
+function showWordMeaning(el, rawWord, meaning) {
+  TIP_WORD.textContent = rawWord;
+  if (meaning) {
+    TIP_MEANING.className = 'tip-meaning';
+    TIP_MEANING.textContent = meaning;
+    el.classList.remove('w-notfound', 'w-touched');
+    el.classList.add('w-found', 'w-touched');
+  } else {
+    TIP_MEANING.className = 'tip-meaning tip-notfound';
+    TIP_MEANING.textContent = '暂未收录，可添加到 data/dictionary.js';
+    el.classList.remove('w-found', 'w-touched');
+    el.classList.add('w-notfound', 'w-touched');
+  }
+}
+
+function positionTooltip(el) {
+  const rect = el.getBoundingClientRect();
+
+  if (isMobileScreen()) {
+    // 手机底部横条
+    WORD_TIP.className = 'word-tip tip-bottombar show';
+    TIP_CLOSE.style.display = 'flex';
+    return;
+  }
+
+  // 桌面浮动气泡
+  WORD_TIP.className = 'word-tip tip-float';
+  TIP_CLOSE.style.display = 'none';
+  const gap = 6;
+
+  // 先测量
+  WORD_TIP.style.left = '-9999px';
+  WORD_TIP.style.top = '-9999px';
+  WORD_TIP.classList.add('show');
+  const tipW = WORD_TIP.offsetWidth;
+  const tipH = WORD_TIP.offsetHeight;
+
+  let left = rect.left + rect.width / 2 - tipW / 2;
+  if (left < 4) left = 4;
+  if (left + tipW > window.innerWidth - 4) left = window.innerWidth - tipW - 4;
+
+  const below = rect.bottom + gap + tipH <= window.innerHeight;
+  let top, arrowDir;
+  if (below) {
+    top = rect.bottom + gap;
+    arrowDir = 'down';
+  } else {
+    top = rect.top - gap - tipH;
+    arrowDir = 'up';
+  }
+  if (top < 0) {
+    top = rect.bottom + gap;
+    arrowDir = 'down';
+  }
+
+  WORD_TIP.style.left = left + 'px';
+  WORD_TIP.style.top = top + 'px';
+
+  const arrow = WORD_TIP.querySelector('.tip-arrow');
+  if (arrow) {
+    arrow.style.display = 'block';
+    const arrowCenterX = rect.left + rect.width / 2 - left;
+    arrow.style.left = Math.max(6, Math.min(arrowCenterX - 5, tipW - 14)) + 'px';
+    if (arrowDir === 'down') {
+      arrow.style.top = '-5px';
+      arrow.style.bottom = 'auto';
+      arrow.style.borderLeft = '1px solid var(--line)';
+      arrow.style.borderTop = '1px solid var(--line)';
+      arrow.style.borderRight = 'none';
+      arrow.style.borderBottom = 'none';
+    } else {
+      arrow.style.top = 'auto';
+      arrow.style.bottom = '-5px';
+      arrow.style.borderLeft = 'none';
+      arrow.style.borderTop = 'none';
+      arrow.style.borderRight = '1px solid var(--line)';
+      arrow.style.borderBottom = '1px solid var(--line)';
+    }
+  }
 }
 
 /** 点击单词处理 */
@@ -508,77 +656,8 @@ function onWordClick(e) {
   // 先关旧的
   if (activeWordEl) hideTip(activeWordEl, true);
 
-  // 设置内容
-  TIP_WORD.textContent = rawWord;
-  if (meaning) {
-    TIP_MEANING.className = 'tip-meaning';
-    TIP_MEANING.textContent = meaning;
-    el.classList.remove('w-notfound', 'w-touched');
-    el.classList.add('w-found', 'w-touched');
-  } else {
-    TIP_MEANING.className = 'tip-meaning tip-notfound';
-    TIP_MEANING.textContent = '暂未收录，可添加到 data/dictionary.js';
-    el.classList.remove('w-found', 'w-touched');
-    el.classList.add('w-notfound', 'w-touched');
-  }
-
-  // --- 智能定位 ---
-  const rect = el.getBoundingClientRect();
-  const gap = 6;
-
-  // 先放出来测量尺寸
-  WORD_TIP.style.left = '-9999px';
-  WORD_TIP.style.top = '-9999px';
-  WORD_TIP.classList.add('show');
-  const tipW = WORD_TIP.offsetWidth;
-  const tipH = WORD_TIP.offsetHeight;
-
-  // 计算水平位置
-  let left = rect.left + rect.width / 2 - tipW / 2;
-  if (left < 4) left = 4;
-  if (left + tipW > window.innerWidth - 4) left = window.innerWidth - tipW - 4;
-
-  // 计算垂直位置：优先下方，不够就上方
-  const below = rect.bottom + gap + tipH <= window.innerHeight;
-  let top, arrowDir;
-  if (below) {
-    top = rect.bottom + gap;
-    arrowDir = 'down'; // 箭头朝下（指向上方单词）
-  } else {
-    top = rect.top - gap - tipH;
-    arrowDir = 'up';   // 箭头朝上（指向下方单词）
-  }
-
-  // 如果上下都不够（单词在中间但工具条太高），强制放下面
-  if (top < 0) {
-    top = rect.bottom + gap;
-    arrowDir = 'down';
-  }
-
-  WORD_TIP.style.left = left + 'px';
-  WORD_TIP.style.top = top + 'px';
-
-  // 箭头
-  const arrow = WORD_TIP.querySelector('.tip-arrow');
-  const arrowCenterX = rect.left + rect.width / 2 - left;
-  arrow.style.left = Math.max(6, Math.min(arrowCenterX - 5, tipW - 14)) + 'px';
-
-  if (arrowDir === 'down') {
-    arrow.style.top = '-5px';
-    arrow.style.bottom = 'auto';
-    arrow.style.borderLeft = '1px solid var(--line)';
-    arrow.style.borderTop = '1px solid var(--line)';
-    arrow.style.borderRight = 'none';
-    arrow.style.borderBottom = 'none';
-  } else {
-    arrow.style.top = 'auto';
-    arrow.style.bottom = '-5px';
-    arrow.style.borderLeft = 'none';
-    arrow.style.borderTop = 'none';
-    arrow.style.borderRight = '1px solid var(--line)';
-    arrow.style.borderBottom = '1px solid var(--line)';
-  }
-
+  showWordMeaning(el, rawWord, meaning);
+  positionTooltip(el);
   activeWordEl = el;
 }
 
@@ -591,11 +670,28 @@ function hideTip(el, silent) {
   activeWordEl = null;
 }
 
+// 关闭按钮 (手机底部横条)
+TIP_CLOSE.addEventListener('click', function(e) {
+  e.stopPropagation();
+  if (activeWordEl) hideTip(activeWordEl);
+});
+
 // 点击页面空白关闭 tip
 document.addEventListener('click', function(e) {
   if (!activeWordEl) return;
   if (e.target.closest('.w') || e.target.closest('.word-tip')) return;
   hideTip(activeWordEl);
+});
+
+// 窗口变化时重新定位
+let _resizeTimer;
+window.addEventListener('resize', function() {
+  clearTimeout(_resizeTimer);
+  _resizeTimer = setTimeout(function() {
+    if (activeWordEl && WORD_TIP.classList.contains('show')) {
+      positionTooltip(activeWordEl);
+    }
+  }, 200);
 });
 
 // ─────────────────────────────────────────────
