@@ -86,6 +86,73 @@
     font-weight:700;
   }
 
+  /* 语音选择按钮 */
+  .voice-btn{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all .15s;
+    position: relative;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .voice-btn:active{ border-color: var(--teal); color: var(--teal); }
+  .voice-btn.has-voice{ color: var(--teal); border-color: var(--teal); }
+
+  /* 语音菜单浮层 */
+  .voice-panel{
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 999;
+    background: #1a2430;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 6px;
+    min-width: 240px;
+    max-width: min(320px, calc(100vw - 24px));
+    max-height: 300px;
+    overflow-y: auto;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    display: none;
+  }
+  .voice-panel.show{ display: block; }
+  .voice-panel .vp-item{
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .12s;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .voice-panel .vp-item:active{ background: rgba(255,255,255,0.06); }
+  .voice-panel .vp-item.vp-cur{
+    background: rgba(45,212,191,0.1);
+    color: var(--teal);
+  }
+  .voice-panel .vp-item .vp-dot{
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--line); flex-shrink: 0;
+  }
+  .voice-panel .vp-item.vp-cur .vp-dot{ background: var(--teal); }
+  .voice-panel .vp-item .vp-name{ flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .voice-panel .vp-item .vp-lang{
+    color: var(--text-dim); font-size: 10px; font-family: var(--mono); flex-shrink: 0;
+  }
+  .voice-panel .vp-empty{
+    padding: 12px; text-align: center; color: var(--text-dim); font-size: 12px;
+  }
+
   /* status bar */
   .status{
     font-family: var(--mono);
@@ -408,6 +475,8 @@
         <button data-rate="0.75" id="rateSlow">慢速</button>
         <button data-rate="1" id="rateNorm" class="active">正常</button>
       </div>
+      <button class="voice-btn" id="voiceBtn">🔊 语音</button>
+      <div class="voice-panel" id="voicePanel"></div>
     </div>
   </header>
 
@@ -444,14 +513,108 @@
 // ─────────────────────────────────────────────
 let currentUtterance = null;
 let rate = 1;
-
-// 使用 Edge/系统默认语音朗读
-// 不指定 voice，浏览器会自动选择用户偏好的 TTS 引擎
+let selectedVoiceName = localStorage.getItem('tts_voice') || '';
+let allEnVoices = [];
 
 if(!('speechSynthesis' in window)){
   document.getElementById('unsupportedBox').innerHTML =
     '<div class="unsupported">当前浏览器不支持语音朗读功能，建议使用 Chrome / Edge 打开本页面。</div>';
 }
+
+const voiceBtn = document.getElementById('voiceBtn');
+const voicePanel = document.getElementById('voicePanel');
+
+/** 刷新语音列表并更新菜单 */
+function refreshVoices(){
+  const all = speechSynthesis.getVoices();
+  allEnVoices = all.filter(v => v.lang.startsWith('en'));
+
+  // 构建菜单
+  voicePanel.innerHTML = '';
+  if (!allEnVoices.length) {
+    voicePanel.innerHTML = '<div class="vp-empty">未检测到英文语音</div>';
+    voiceBtn.classList.remove('has-voice');
+    voiceBtn.textContent = '🔊 无语音';
+    return;
+  }
+
+  // 检查之前选中的语音是否还在
+  const saved = localStorage.getItem('tts_voice');
+  if (saved && !allEnVoices.some(v => v.name === saved)) {
+    localStorage.removeItem('tts_voice');
+    selectedVoiceName = '';
+  } else if (saved) {
+    selectedVoiceName = saved;
+  }
+
+  // 显示当前语音名
+  const cur = selectedVoiceName
+    ? allEnVoices.find(v => v.name === selectedVoiceName)
+    : null;
+  voiceBtn.textContent = cur
+    ? '🔊 ' + cur.name.replace(/Microsoft|Online|Natural|\(|\)/g,'').trim().slice(0, 12)
+    : '🔊 语音';
+  voiceBtn.classList.toggle('has-voice', !!cur);
+
+  // 列出所有英文语音
+  allEnVoices.forEach(v => {
+    const item = document.createElement('div');
+    item.className = 'vp-item' + (v.name === selectedVoiceName ? ' vp-cur' : '');
+    item.innerHTML = `
+      <span class="vp-dot"></span>
+      <span class="vp-name">${escapeHtml(v.name)}</span>
+      <span class="vp-lang">${v.lang}</span>
+    `;
+    item.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectedVoiceName = v.name;
+      localStorage.setItem('tts_voice', v.name);
+      refreshVoices();
+      voicePanel.classList.remove('show');
+    });
+    voicePanel.appendChild(item);
+  });
+}
+
+// 点击语音按钮切换菜单
+voiceBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  voicePanel.classList.toggle('show');
+  if (voicePanel.classList.contains('show')) refreshVoices();
+});
+
+// 点击其他地方关闭菜单
+document.addEventListener('click', () => {
+  voicePanel.classList.remove('show');
+}, { capture: true });
+
+// 监听语音变化（安装新语音包后自动刷新）
+speechSynthesis.onvoiceschanged = () => {
+  refreshVoices();
+  // 如果已经有语音了，重新尝试自动选中第一个
+  if (!selectedVoiceName && allEnVoices.length) {
+    selectedVoiceName = allEnVoices[0].name;
+    localStorage.setItem('tts_voice', selectedVoiceName);
+    refreshVoices();
+  }
+};
+
+// 延时等待语音加载
+let _vc = 0;
+(function waitVoice(){
+  const all = speechSynthesis.getVoices();
+  if (all.length) {
+    refreshVoices();
+    if (!selectedVoiceName && allEnVoices.length) {
+      selectedVoiceName = allEnVoices[0].name;
+      localStorage.setItem('tts_voice', selectedVoiceName);
+      refreshVoices();
+    }
+  } else if (_vc < 30) {
+    _vc++;
+    setTimeout(waitVoice, 200);
+  }
+})();
 
 // ─────────────────────────────────────────────
 //  状态栏
@@ -473,6 +636,11 @@ function speakOne(text, cardEl, onDone){
   const utter = new SpeechSynthesisUtterance(text);
   utter.lang = "en-US";
   utter.rate = rate;
+  // 使用用户选中的语音
+  if (selectedVoiceName) {
+    const found = speechSynthesis.getVoices().find(v => v.name === selectedVoiceName);
+    if (found) utter.voice = found;
+  }
   utter.onstart = () => {
     if(cardEl) cardEl.classList.add('is-playing');
     const short = text.length > 50 ? text.slice(0, 48) + '…' : text;
