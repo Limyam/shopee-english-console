@@ -1,7 +1,7 @@
 # 📝 如何添加新的句子 & 单词
 
 > 你每天工作中遇到的英语句子都可以加进来。  
-> 只需要改一个文件：**`data/phrases.js`**
+> 改完后 `git push`，手机上刷新就能看到。
 
 ---
 
@@ -53,7 +53,7 @@ items: [
 },
 ```
 
-> ✅ 改完刷新页面就生效，不需要重启任何东西。
+> ✅ 改完推送后手机刷新即可生效。
 
 ---
 
@@ -90,14 +90,24 @@ const DICT = {
 ### 注意
 
 - key 一律 **小写**
-- 单词查询会自动处理：`increased` → 查 `increase`，`trending` → 查 `trend`
-- 如果查不到，页面会显示"暂未收录"，提示你需要去 dictionary.js 里加
+- 单词查询会自动处理变形：`increased` → 查 `increase`，`trending` → 查 `trend`，`categories` → 查 `category`
+- 也支持缩写：`don't` → `do`，`week's` → `week`，`I'll` → `will`
+- 如果查不到，页面会提示"暂未收录"，去 dictionary.js 里加即可
 
 ---
 
-## 三、想看效果？
+## 三、推送到手机
 
-直接用浏览器打开根目录的 `index.html`，所有修改立即可见。
+```bash
+# 在电脑上改完之后
+git add data/phrases.js data/dictionary.js
+git commit -m "添加新的句子"
+git push
+```
+
+然后打开手机上的 https://limyam.github.io/shopee-english-console/ 刷新，新内容就有了。
+
+> 💡 如果手机添加到桌面的 PWA 图标打开没变化，关闭页面重新打开即可（PWA 会自动检测更新）。
 
 ---
 
@@ -111,3 +121,12 @@ const DICT = {
 
 **Q: 单词查不到怎么办？**  
 → 在 data/dictionary.js 里添加即可。
+
+**Q: 手机读音很奇怪 / 像机器人？**  
+→ Android 建议安装「Google 文字转语音」（Google Play 搜索 Text-to-Speech），下载 US English 语音包。页面会自动选用。
+
+**Q: 如何在手机上安装成 App？**  
+→ 浏览器打开 https://limyam.github.io/shopee-english-console/ → Chrome 菜单 **「添加到主屏幕」** → 以后从桌面图标打开，全屏无地址栏，离线也能用。
+
+**Q: 我想直接修改线上内容，不想用命令行？**  
+→ 直接在 GitHub 仓库页面打开 `data/phrases.js`，点 ✏️ 编辑按钮，改完点 **Commit changes**，几分钟后手机刷新即可。
