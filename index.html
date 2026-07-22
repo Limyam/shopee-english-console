@@ -431,26 +431,19 @@ function escapeHtml(s){
 
 /** 点击单词处理 */
 function onWordClick(e) {
+  e.stopPropagation();
   const el = e.currentTarget;
   const rawWord = el.dataset.word;
 
-  // 清理：去掉首尾非字母字符，转小写
-  const clean = rawWord.replace(/^[^a-zA-Z]+|[^a-zA-Z]+$/g, '').toLowerCase();
-  if (!clean) return;
-
-  const meaning = lookupWord(rawWord);  // 来自 dictionary.js
-
-  // 位置计算
-  const rect = el.getBoundingClientRect();
-  const tipEl = WORD_TIP;
-  const arrow = tipEl.querySelector('.tip-arrow');
-
-  if (activeWordEl === el && tipEl.classList.contains('show')) {
-    // 再次点击同一个单词 → 关闭
+  // 如果点的是同一个单词 → 关闭
+  if (activeWordEl === el && WORD_TIP.classList.contains('show')) {
     hideTip(el);
     return;
   }
 
+  const meaning = lookupWord(rawWord);
+
+  // 先关旧的
   if (activeWordEl) hideTip(activeWordEl, true);
 
   // 设置内容
@@ -458,52 +451,90 @@ function onWordClick(e) {
   if (meaning) {
     TIP_MEANING.className = 'tip-meaning';
     TIP_MEANING.textContent = meaning;
-    el.classList.remove('w-notfound');
-    el.classList.add('w-found');
+    el.classList.remove('w-notfound', 'w-touched');
+    el.classList.add('w-found', 'w-touched');
   } else {
     TIP_MEANING.className = 'tip-meaning tip-notfound';
     TIP_MEANING.textContent = '暂未收录，可添加到 data/dictionary.js';
-    el.classList.remove('w-found');
-    el.classList.add('w-notfound');
+    el.classList.remove('w-found', 'w-touched');
+    el.classList.add('w-notfound', 'w-touched');
   }
 
-  // 定位：显示在单词下方
-  tipEl.style.left = Math.max(4, Math.min(rect.left + rect.width / 2 - 60, window.innerWidth - 200)) + 'px';
-  tipEl.style.top = (rect.bottom + 6) + 'px';
+  // --- 智能定位 ---
+  const rect = el.getBoundingClientRect();
+  const gap = 6;
 
-  // 箭头居中
-  arrow.style.left = Math.max(4, rect.left + rect.width / 2 - parseInt(tipEl.style.left) - 5) + 'px';
-  // 如果太靠右边缘，调箭头位置
-  const arrowLeft = Math.max(4, Math.min(rect.left + rect.width / 2 - parseInt(tipEl.style.left) - 5, 260));
-  arrow.style.left = arrowLeft + 'px';
+  // 先放出来测量尺寸
+  WORD_TIP.style.left = '-9999px';
+  WORD_TIP.style.top = '-9999px';
+  WORD_TIP.classList.add('show');
+  const tipW = WORD_TIP.offsetWidth;
+  const tipH = WORD_TIP.offsetHeight;
 
-  tipEl.classList.add('show');
+  // 计算水平位置
+  let left = rect.left + rect.width / 2 - tipW / 2;
+  if (left < 4) left = 4;
+  if (left + tipW > window.innerWidth - 4) left = window.innerWidth - tipW - 4;
+
+  // 计算垂直位置：优先下方，不够就上方
+  const below = rect.bottom + gap + tipH <= window.innerHeight;
+  let top, arrowDir;
+  if (below) {
+    top = rect.bottom + gap;
+    arrowDir = 'down'; // 箭头朝下（指向上方单词）
+  } else {
+    top = rect.top - gap - tipH;
+    arrowDir = 'up';   // 箭头朝上（指向下方单词）
+  }
+
+  // 如果上下都不够（单词在中间但工具条太高），强制放下面
+  if (top < 0) {
+    top = rect.bottom + gap;
+    arrowDir = 'down';
+  }
+
+  WORD_TIP.style.left = left + 'px';
+  WORD_TIP.style.top = top + 'px';
+
+  // 箭头
+  const arrow = WORD_TIP.querySelector('.tip-arrow');
+  const arrowCenterX = rect.left + rect.width / 2 - left;
+  arrow.style.left = Math.max(6, Math.min(arrowCenterX - 5, tipW - 14)) + 'px';
+
+  if (arrowDir === 'down') {
+    arrow.style.top = '-5px';
+    arrow.style.bottom = 'auto';
+    arrow.style.borderLeft = '1px solid var(--line)';
+    arrow.style.borderTop = '1px solid var(--line)';
+    arrow.style.borderRight = 'none';
+    arrow.style.borderBottom = 'none';
+  } else {
+    arrow.style.top = 'auto';
+    arrow.style.bottom = '-5px';
+    arrow.style.borderLeft = 'none';
+    arrow.style.borderTop = 'none';
+    arrow.style.borderRight = '1px solid var(--line)';
+    arrow.style.borderBottom = '1px solid var(--line)';
+  }
+
   activeWordEl = el;
-  el.classList.add('w-touched');
-
-  // 空白处点击关闭
-  setTimeout(() => document.addEventListener('click', onDocClick), 0);
 }
 
 function hideTip(el, silent) {
   WORD_TIP.classList.remove('show');
   if (el) {
     el.classList.remove('w-touched');
-    if (!silent) {
-      el.classList.remove('w-found', 'w-notfound');
-    }
+    if (!silent) el.classList.remove('w-found', 'w-notfound');
   }
   activeWordEl = null;
 }
 
-function onDocClick(e) {
-  // 如果点击的不是单词，关闭 tip
-  const w = e.target.closest('.w');
-  if (!w) {
-    if (activeWordEl) hideTip(activeWordEl);
-    document.removeEventListener('click', onDocClick);
-  }
-}
+// 点击页面空白关闭 tip
+document.addEventListener('click', function(e) {
+  if (!activeWordEl) return;
+  if (e.target.closest('.w') || e.target.closest('.word-tip')) return;
+  hideTip(activeWordEl);
+});
 
 // ─────────────────────────────────────────────
 //  构建卡片

@@ -33,6 +33,8 @@ const DICT = {
   ]),
 
   // ─── 业务常用词 (Business) ───
+  let: ["让；允许", "v."],
+  here: ["这里；在这里", "adv."],
   walk: ["带（某人）过一遍", "v."],
   through: ["从头到尾；通过"],
   week: ["周；星期", "n."],
@@ -41,9 +43,11 @@ const DICT = {
   overview: ["概览；综述", "n."],
   key: ["关键的；核心的", "adj."],
   metrics: ["指标（metric的复数）", "n."],
+  metric: ["指标", "n."],
   start: ["开始；启动", "v."],
   overall: ["整体的；全面的", "adj."],
   numbers: ["数据；数字（number的复数）", "n."],
+  number: ["数字；数量", "n."],
   break: ["打破；拆分", "v."],
   break_down: ["细分；拆解", "v."],
   category: ["品类；类别", "n."],
@@ -194,7 +198,7 @@ const DICT = {
   // ─── 电商 / Shopee 相关 ───
   GMV: ["GMV（商品交易总额）", "n."],
   listing: ["列表；商品上架", "n."],
-  campaign: ["活动；促销活动", "n."],
+  // campaign 已在 CH.1 定义
   voucher: ["优惠券；代金券", "n."],
   discount: ["折扣", "n./v."],
   rebate: ["返利；回扣", "n."],
@@ -316,42 +320,81 @@ const DICT = {
 
 /**
  * 查询单词释义
- * @param {string} word 原文单词
+ * @param {string} word 原文单词（大小写均可）
  * @returns {string|null} 释义文本，查不到返回 null
  */
 function lookupWord(word) {
-  const cleaned = word.replace(/^[^a-zA-Z]+|[^a-zA-Z]+$/g, "").toLowerCase();
-  if (!cleaned) return null;
-  if (DICT.__skip.has(cleaned)) return null;
+  let w = word.replace(/^[^a-zA-Z]+|[^a-zA-Z]+$/g, "").toLowerCase();
+  if (!w) return null;
+  if (DICT.__skip.has(w)) return null;
 
-  // 精确匹配
-  if (DICT[cleaned]) return Array.isArray(DICT[cleaned]) ? DICT[cleaned].join(" ") : DICT[cleaned];
+  // ── 尝试一个变形链，命中即返回 ──
+  const forms = [];
 
-  // 去掉 -ly 尝试 (quickly → quick)
-  const noLy = cleaned.replace(/ly$/, "");
-  if (noLy !== cleaned && DICT[noLy]) return Array.isArray(DICT[noLy]) ? DICT[noLy].join(" ") : DICT[noLy];
+  // 1. 原形
+  forms.push(w);
 
-  // 去掉 -ed 尝试 (increased → increase)
-  const noEd = cleaned.replace(/ed$/, "e");
-  if (noEd !== cleaned && DICT[noEd]) return Array.isArray(DICT[noEd]) ? DICT[noEd].join(" ") : DICT[noEd];
-  const noEd2 = cleaned.replace(/ed$/, "");
-  if (noEd2 !== cleaned && DICT[noEd2]) return Array.isArray(DICT[noEd2]) ? DICT[noEd2].join(" ") : DICT[noEd2];
+  // 2. 词缀剥离
+  //   don't / doesn't / didn't → do / does / did
+  if (w.endsWith("n't")) forms.push(w.slice(0, -3));
+  //   let's → let
+  if (w.endsWith("'s")) forms.push(w.slice(0, -2));
+  //   I'm → i (skip); I'll → will? 分别处理
+  if (w.endsWith("'m")) forms.push(w.slice(0, -2));
+  if (w.endsWith("'re")) forms.push(w.slice(0, -3));
+  if (w.endsWith("'ve")) forms.push(w.slice(0, -3));
+  if (w.endsWith("'ll")) forms.push(w.slice(0, -3));
+  if (w.endsWith("'d")) forms.push(w.slice(0, -2));
 
-  // 去掉 -s 尝试 (metrics → metric)
-  const noS = cleaned.replace(/s$/, "");
-  if (noS !== cleaned && DICT[noS]) return Array.isArray(DICT[noS]) ? DICT[noS].join(" ") : DICT[noS];
+  // 3. -ly → （调节副词）
+  if (w.endsWith("ly")) {
+    const stem = w.slice(0, -2);
+    forms.push(stem);
+    // -ily → -y (easily → easy)
+    if (stem.endsWith("i")) forms.push(stem.slice(0, -1) + "y");
+    // -ally → -al (typically → typical)
+    if (stem.endsWith("al")) forms.push(stem);
+  }
 
-  // 去掉 -ing 尝试 (trending → trend)
-  const noIng = cleaned.replace(/ing$/, "");
-  if (noIng !== cleaned && DICT[noIng]) return Array.isArray(DICT[noIng]) ? DICT[noIng].join(" ") : DICT[noIng];
-  const noIngE = cleaned.replace(/ing$/, "e");
-  if (noIngE !== cleaned && DICT[noIngE]) return Array.isArray(DICT[noIngE]) ? DICT[noIngE].join(" ") : DICT[noIngE];
+  // 4. -ed / -ied →
+  if (w.endsWith("ed")) {
+    forms.push(w.slice(0, -1));      // increased → increase
+    forms.push(w.slice(0, -2));      // walked → walk
+    if (w.endsWith("ied")) forms.push(w.slice(0, -3) + "y");  // studied → study
+  }
 
-  // 去掉 -tion 尝试 (conversion → convert, 特殊处理)
-  // 匹配 -ation → -ate
-  const ationMatch = cleaned.match(/^(.+)ation$/);
-  if (ationMatch && DICT[ationMatch[1] + "ate"]) return Array.isArray(DICT[ationMatch[1] + "ate"]) ? DICT[ationMatch[1] + "ate"].join(" ") : DICT[ationMatch[1] + "ate"];
+  // 5. -ing
+  if (w.endsWith("ing")) {
+    forms.push(w.slice(0, -3));      // trending → trend
+    forms.push(w.slice(0, -3) + "e"); // making → make
+  }
 
-  // 没有匹配到，返回 null 表示未知
+  // 6. -s / -es / -ies
+  if (w.endsWith("ies")) forms.push(w.slice(0, -3) + "y");  // categories → category
+  if (w.endsWith("es")) forms.push(w.slice(0, -2));         // boxes → box
+  if (w.endsWith("s") && !w.endsWith("ss")) forms.push(w.slice(0, -1)); // metrics → metric
+
+  // 7. -tion / -sion → -t / -de
+  const tionMatch = w.match(/^(.+)tion$/);
+  if (tionMatch) forms.push(tionMatch[1] + "te"); // conversion → convert
+  const sionMatch = w.match(/^(.+)sion$/);
+  if (sionMatch) forms.push(sionMatch[1] + "de"); // explosion → explode
+
+  // 8. -er / -or 名词化
+  if (w.endsWith("er")) forms.push(w.slice(0, -2));
+  if (w.endsWith("or")) forms.push(w.slice(0, -2));
+
+  // 遍历所有变形，去重
+  const seen = new Set();
+  for (const f of forms) {
+    if (seen.has(f)) continue;
+    seen.add(f);
+    if (f === w) continue; // 原形在上面已经查过了
+    if (DICT[f] !== undefined) {
+      return Array.isArray(DICT[f]) ? DICT[f].join(" ") : DICT[f];
+    }
+  }
+
+  // 没有匹配到
   return null;
 }
