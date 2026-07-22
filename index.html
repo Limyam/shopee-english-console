@@ -443,40 +443,10 @@
 //  语音朗读引擎
 // ─────────────────────────────────────────────
 let currentUtterance = null;
-let selectedVoice = null;
 let rate = 1;
 
-let _voiceRetries = 0;
-
-function pickVoice(){
-  const voices = speechSynthesis.getVoices();
-  if (!voices.length && _voiceRetries < 20) {
-    _voiceRetries++;
-    setTimeout(pickVoice, 200);
-    return;
-  }
-
-  // 优先策略：Google > 女性名 > 第一个 en
-  let found;
-  // 1. 找 "Google US English" (Android 上音质最好)
-  found = voices.find(v => v.lang === "en-US" && /Google/i.test(v.name));
-  // 2. 找女性声音 (female / Zira / Samantha)
-  if (!found) found = voices.find(v => v.lang === "en-US" && /female|zira|samantha/i.test(v.name));
-  // 3. 任意 en-US
-  if (!found) found = voices.find(v => v.lang === "en-US");
-  // 4. 任意英文
-  if (!found) found = voices.find(v => v.lang.startsWith("en"));
-  selectedVoice = found || null;
-
-  // 如果是第一次加载到语音，刷新状态提示
-  const box = document.getElementById('unsupportedBox');
-  if (selectedVoice && box.innerHTML) box.innerHTML = '';
-  if (!selectedVoice && !box.innerHTML) {
-    box.innerHTML = '<div class="unsupported">⚠️ 手机未检测到英文语音，请在系统设置 → 语言和输入法 → 文字转语音(TTS)中下载英文语音</div>';
-  }
-}
-speechSynthesis.onvoiceschanged = pickVoice;
-pickVoice();
+// 使用 Edge/系统默认语音朗读
+// 不指定 voice，浏览器会自动选择用户偏好的 TTS 引擎
 
 if(!('speechSynthesis' in window)){
   document.getElementById('unsupportedBox').innerHTML =
@@ -503,7 +473,6 @@ function speakOne(text, cardEl, onDone){
   const utter = new SpeechSynthesisUtterance(text);
   utter.lang = "en-US";
   utter.rate = rate;
-  if(selectedVoice) utter.voice = selectedVoice;
   utter.onstart = () => {
     if(cardEl) cardEl.classList.add('is-playing');
     const short = text.length > 50 ? text.slice(0, 48) + '…' : text;
