@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Shopee 运营英语跟读 · 点词查询</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FFB020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
   :root{
     --bg: #0B0F14;
@@ -632,6 +636,13 @@ document.getElementById('rateNorm').addEventListener('click', () => {
   document.getElementById('rateNorm').classList.add('active');
   document.getElementById('rateSlow').classList.remove('active');
 });
+
+// ─────────────────────────────────────────────
+//  注册 Service Worker (PWA 离线支持)
+// ─────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
 </script>
 </body>
 </html>

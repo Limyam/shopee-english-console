@@ -1,2 +1,8 @@
 # unrelated
 *.ps1
+
+# Capacitor / Android build
+android/
+capacitor.config.json
+node_modules/
+www/
