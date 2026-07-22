@@ -166,12 +166,14 @@
     text-align: center;
   }
   .card.is-playing .num{ color: var(--teal); }
-  .txt{ flex: 1; min-width: 0; }
+  .txt{ flex: 1; min-width: 0; overflow-wrap: break-word; word-break: break-word; }
   .en{
     font-size: 15px;
     font-weight: 600;
     line-height: 1.75;
     word-break: break-word;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
   }
   .zh{
     font-size: 13px;
@@ -188,7 +190,8 @@
     border-radius: 3px;
     transition: all .12s;
     position: relative;
-    white-space: nowrap;
+    overflow-wrap: break-word;
+    word-break: break-word;
     -webkit-tap-highlight-color: rgba(255,176,32,0.15);
   }
   /* 扩大触摸区域 — 手机手指友好 */
