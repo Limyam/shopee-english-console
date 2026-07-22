@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会议英语跟读控制台</title>
+<style>
+  :root{
+    --bg: #0B0F14;
+    --panel: #121820;
+    --panel-hi: #1A222C;
+    --line: #263140;
+    --text: #E8EDF2;
+    --text-dim: #7C8A9A;
+    --amber: #FFB020;
+    --amber-dim: #7A5A1E;
+    --teal: #2DD4BF;
+    --mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "PingFang SC", "Microsoft Yahei", system-ui, sans-serif;
+    min-height:100vh;
+    padding: 24px 16px 80px;
+  }
+  .wrap{max-width: 760px; margin: 0 auto;}
+
+  /* header */
+  header{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 18px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .brand-label{
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--amber);
+    text-transform: uppercase;
+  }
+  h1{
+    font-size: 26px;
+    font-weight: 700;
+    margin-top: 6px;
+    letter-spacing: -0.3px;
+  }
+  .subtitle{
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  .controls{
+    display:flex; align-items:center; gap:10px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .rate-toggle{
+    display:flex; border:1px solid var(--line); border-radius:6px; overflow:hidden;
+  }
+  .rate-toggle button{
+    background: var(--panel);
+    color: var(--text-dim);
+    border:none;
+    padding: 7px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor:pointer;
+    transition: all .15s;
+  }
+  .rate-toggle button.active{
+    background: var(--amber);
+    color: #1a1200;
+    font-weight:700;
+  }
+
+  /* status bar */
+  .status{
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dim);
+    display:flex; align-items:center; gap:8px;
+    margin-bottom: 20px;
+    min-height: 18px;
+  }
+  .status .dot{
+    width:7px; height:7px; border-radius:50%;
+    background: var(--line);
+    transition: background .2s;
+  }
+  .status.speaking .dot{ background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+
+  /* channel = section */
+  .channel{ margin-bottom: 34px; }
+  .channel-head{
+    display:flex; align-items:center; gap:12px;
+    margin-bottom: 12px;
+  }
+  .ch-tag{
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--amber);
+    border: 1px solid var(--amber-dim);
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+  .ch-title{ font-size: 17px; font-weight: 700; }
+  .ch-title-sub{ color: var(--text-dim); font-size: 12px; margin-left: 2px;}
+  .play-all{
+    margin-left:auto;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color .15s, color .15s;
+  }
+  .play-all:hover{ border-color: var(--teal); color: var(--teal); }
+
+  /* card */
+  .card{
+    display:flex; align-items:center; gap:14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 13px 14px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .card:hover{ background: var(--panel-hi); }
+  .card.active{
+    border-color: var(--teal);
+    background: var(--panel-hi);
+  }
+  .num{
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    width: 26px;
+    flex-shrink: 0;
+  }
+  .card.active .num{ color: var(--teal); }
+  .txt{ flex: 1; min-width: 0; }
+  .en{
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .zh{
+    font-size: 12.5px;
+    color: var(--text-dim);
+    margin-top: 3px;
+  }
+  .playbtn{
+    flex-shrink: 0;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    transition: all .15s;
+  }
+  .card:hover .playbtn{ border-color: var(--amber); }
+  .card.active .playbtn{ background: var(--teal); border-color: var(--teal); }
+  .playbtn svg{ width:13px; height:13px; fill: var(--text-dim); }
+  .card.active .playbtn svg{ fill: #06231f; }
+
+  /* waveform mini */
+  .wave{ display:flex; align-items:center; gap:2px; height:14px; }
+  .wave span{
+    display:block; width:2px; background: var(--text-dim);
+    border-radius:1px; height: 4px;
+  }
+  .card.active .wave span{ background:#06231f; animation: bounce .8s infinite ease-in-out; }
+  .card.active .wave span:nth-child(2){ animation-delay: .1s; }
+  .card.active .wave span:nth-child(3){ animation-delay: .2s; }
+  .card.active .wave span:nth-child(4){ animation-delay: .3s; }
+  @keyframes bounce{ 0%,100%{height:4px;} 50%{height:13px;} }
+
+  /* vocab table */
+  .vocab{
+    display:grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .vocab .card{ margin-bottom:0; }
+  @media (max-width: 520px){
+    .vocab{ grid-template-columns: 1fr; }
+    h1{ font-size: 22px; }
+  }
+
+  footer{
+    text-align:center;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .unsupported{
+    background: #2A1414; border:1px solid #7A2E2E; color:#FFB3B3;
+    padding: 12px 14px; border-radius:8px; font-size:13px; margin-bottom:20px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="brand-label">Shopee Ops &middot; English Console</div>
+      <h1>会议英语跟读控制台</h1>
+      <div class="subtitle">点卡片朗读一句 · 点频道右上角连续朗读整节</div>
+    </div>
+    <div class="controls">
+      <span style="color:var(--text-dim)">语速</span>
+      <div class="rate-toggle">
+        <button data-rate="0.75" id="rateSlow">慢速</button>
+        <button data-rate="1" id="rateNorm" class="active">正常</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="unsupportedBox"></div>
+
+  <div class="status" id="statusBar">
+    <span class="dot"></span>
+    <span id="statusText">待机中 · 点击任意卡片开始</span>
+  </div>
+
+  <div id="channels"></div>
+
+  <footer>SPEECH ENGINE: Web Speech API (en-US) &middot; 数据仅供口语跟读练习使用</footer>
+</div>
+
+<script>
+const DATA = [
+  {
+    tag: "CH.1", title: "数据汇报", sub: "Data Reporting · 开场与趋势",
+    items: [
+      ["Let me walk you through this week's performance.", "我来给大家过一遍这周的数据表现。"],
+      ["Here's a quick overview of our key metrics.", "这是我们核心指标的简要概览。"],
+      ["I'll start with the overall numbers, then break it down by category.", "我先说整体数据，再按品类拆分。"],
+      ["Our GMV increased by 15% compared to last month.", "我们的GMV比上月增长了15%。"],
+      ["Conversion rate dropped slightly, from 3.2% to 2.8%.", "转化率略有下降，从3.2%降到2.8%。"],
+      ["Traffic has been trending upward since the last campaign.", "自上次活动以来，流量一直呈上升趋势。"],
+      ["This is a significant improvement compared to Q2.", "相比第二季度，这是一个明显的提升。"],
+      ["The numbers remained relatively flat this week.", "这周数据基本持平。"]
+    ]
+  },
+  {
+    tag: "CH.2", title: "数据归因", sub: "Explaining the Why",
+    items: [
+      ["This growth was mainly driven by the flash sale campaign.", "这次增长主要是由限时秒杀活动带动的。"],
+      ["The drop in conversion is likely due to increased competitor pricing.", "转化率下降可能是因为竞品降价了。"],
+      ["We believe this is a seasonal effect.", "我们认为这是季节性因素影响。"],
+      ["One possible reason is the delay in restocking.", "一个可能的原因是补货延迟。"],
+      ["That covers the key numbers — happy to take any questions.", "数据部分讲完了，欢迎提问。"]
+    ]
+  },
+  {
+    tag: "CH.3", title: "策略讨论", sub: "Strategy Discussion · 提出与回应",
+    items: [
+      ["I'd like to propose that we shift more budget to Product A.", "我建议把更多预算转向A产品。"],
+      ["My suggestion would be to focus on the Indonesia market first.", "我的建议是先聚焦印尼市场。"],
+      ["I think we should consider running a bundle promotion.", "我认为我们应该考虑做组合促销。"],
+      ["I agree, that makes sense given the current trend.", "我同意，考虑到目前的趋势这样做说得通。"],
+      ["I see your point, but I'm a bit concerned about the cost.", "我理解你的意思，但我有点担心成本问题。"],
+      ["I'm not fully convinced this will work for our category.", "我不太确定这个方法适合我们的品类。"],
+      ["Could we consider an alternative approach instead?", "我们能不能考虑一个替代方案？"]
+    ]
+  },
+  {
+    tag: "CH.4", title: "提问与分工", sub: "Clarify & Assign",
+    items: [
+      ["Could you clarify what you mean by 'underperforming'?", "能具体说说“表现不佳”是指什么吗？"],
+      ["What's the timeline for this campaign?", "这个活动的时间线是什么？"],
+      ["Do we have data to support this decision?", "有数据支持这个决定吗？"],
+      ["Let's assign this to the marketing team by Friday.", "我们把这个任务分给市场团队，周五前完成。"],
+      ["Can you follow up on this and report back next week?", "你能跟进一下，下周汇报吗？"],
+      ["I'll take ownership of this and update everyone by Wednesday.", "我来负责这个，周三前更新给大家。"],
+      ["Let's recap the key takeaways from today's meeting.", "我们回顾一下今天会议的要点。"]
+    ]
+  },
+  {
+    tag: "CH.5", title: "救场句", sub: "Rescue Phrases · 卡壳时用",
+    items: [
+      ["Sorry, could you say that again?", "抱歉，能再说一遍吗？"],
+      ["Let me rephrase that.", "我换个方式说。"],
+      ["Give me a second to check the exact number.", "给我一点时间核对一下具体数字。"],
+      ["I'll need to double-check and get back to you on that.", "我需要再确认一下，之后回复你。"],
+      ["Sorry, what does that mean in this context?", "抱歉，这个在这里是什么意思？"]
+    ]
+  }
+];
+
+const VOCAB = [
+  ["impressions", "曝光量"], ["CTR, click-through rate", "点击率"],
+  ["conversion rate", "转化率"], ["A O V, average order value", "客单价"],
+  ["repeat purchase rate", "复购率"], ["return rate", "退货率"],
+  ["A C O S, advertising cost of sale", "广告花费占比"], ["inventory turnover", "库存周转"]
+];
+
+let currentUtterance = null;
+let selectedVoice = null;
+let rate = 1;
+
+function pickVoice(){
+  const voices = speechSynthesis.getVoices();
+  selectedVoice = voices.find(v => v.lang === "en-US") || voices.find(v => v.lang.startsWith("en")) || null;
+}
+speechSynthesis.onvoiceschanged = pickVoice;
+pickVoice();
+
+if(!('speechSynthesis' in window)){
+  document.getElementById('unsupportedBox').innerHTML =
+    '<div class="unsupported">当前浏览器不支持语音朗读功能，建议使用 Chrome / Edge 打开本页面。</div>';
+}
+
+const statusBar = document.getElementById('statusBar');
+const statusText = document.getElementById('statusText');
+
+function setStatus(text, speaking){
+  statusText.textContent = text;
+  statusBar.classList.toggle('speaking', !!speaking);
+}
+
+function speakOne(text, cardEl, onDone){
+  speechSynthesis.cancel();
+  document.querySelectorAll('.card.active').forEach(c => c.classList.remove('active'));
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "en-US";
+  utter.rate = rate;
+  if(selectedVoice) utter.voice = selectedVoice;
+  utter.onstart = () => {
+    if(cardEl) cardEl.classList.add('active');
+    setStatus("正在朗读 · " + text, true);
+  };
+  utter.onend = () => {
+    if(cardEl) cardEl.classList.remove('active');
+    setStatus("待机中 · 点击任意卡片开始", false);
+    if(onDone) onDone();
+  };
+  utter.onerror = () => {
+    if(cardEl) cardEl.classList.remove('active');
+    setStatus("待机中 · 点击任意卡片开始", false);
+  };
+  currentUtterance = utter;
+  speechSynthesis.speak(utter);
+}
+
+function playSequence(list, index){
+  if(index >= list.length){ return; }
+  const {text, el} = list[index];
+  speakOne(text, el, () => playSequence(list, index + 1));
+}
+
+function buildCard(en, zh, num){
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <span class="num">${num}</span>
+    <div class="txt">
+      <div class="en">${en}</div>
+      <div class="zh">${zh}</div>
+    </div>
+    <div class="playbtn">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+  `;
+  card.addEventListener('click', () => speakOne(en, card));
+  return card;
+}
+
+const channelsRoot = document.getElementById('channels');
+
+DATA.forEach(section => {
+  const wrap = document.createElement('div');
+  wrap.className = 'channel';
+
+  const head = document.createElement('div');
+  head.className = 'channel-head';
+  head.innerHTML = `
+    <span class="ch-tag">${section.tag}</span>
+    <span class="ch-title">${section.title}</span>
+    <span class="ch-title-sub">${section.sub}</span>
+    <button class="play-all">▶ 连续朗读本节</button>
+  `;
+  wrap.appendChild(head);
+
+  const cardList = [];
+  section.items.forEach(([en, zh], i) => {
+    const card = buildCard(en, zh, String(i + 1).padStart(2, '0'));
+    wrap.appendChild(card);
+    cardList.push({ text: en, el: card });
+  });
+
+  head.querySelector('.play-all').addEventListener('click', (e) => {
+    e.stopPropagation();
+    playSequence(cardList, 0);
+  });
+
+  channelsRoot.appendChild(wrap);
+});
+
+// vocab section
+const vocabWrap = document.createElement('div');
+vocabWrap.className = 'channel';
+vocabWrap.innerHTML = `
+  <div class="channel-head">
+    <span class="ch-tag">CH.6</span>
+    <span class="ch-title">关键指标词汇</span>
+    <span class="ch-title-sub">Metrics Vocabulary</span>
+  </div>
+`;
+const vocabGrid = document.createElement('div');
+vocabGrid.className = 'vocab';
+VOCAB.forEach(([en, zh]) => {
+  vocabGrid.appendChild(buildCard(en, zh, ''));
+});
+vocabWrap.appendChild(vocabGrid);
+channelsRoot.appendChild(vocabWrap);
+
+// rate toggle
+document.getElementById('rateSlow').addEventListener('click', () => {
+  rate = 0.75;
+  document.getElementById('rateSlow').classList.add('active');
+  document.getElementById('rateNorm').classList.remove('active');
+});
+document.getElementById('rateNorm').addEventListener('click', () => {
+  rate = 1;
+  document.getElementById('rateNorm').classList.add('active');
+  document.getElementById('rateSlow').classList.remove('active');
+});
+</script>
+</body>
+</html>
