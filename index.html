@@ -27,7 +27,9 @@
     color: var(--text);
     font-family: -apple-system, "PingFang SC", "Microsoft Yahei", system-ui, sans-serif;
     min-height:100vh;
-    padding: 24px 16px 80px;
+    min-height: 100dvh;
+    padding: 20px 14px calc(20px + env(safe-area-inset-bottom, 0px));
+    -webkit-tap-highlight-color: transparent;
   }
   .wrap{max-width: 760px; margin: 0 auto;}
 
@@ -35,33 +37,35 @@
   header{
     display:flex; justify-content:space-between; align-items:flex-end;
     border-bottom: 1px solid var(--line);
-    padding-bottom: 18px;
-    margin-bottom: 28px;
+    padding-bottom: 16px;
+    margin-bottom: 22px;
     flex-wrap: wrap;
-    gap: 14px;
+    gap: 10px;
   }
   .brand-label{
     font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: 2px;
+    font-size: 10px;
+    letter-spacing: 1.5px;
     color: var(--amber);
     text-transform: uppercase;
   }
   h1{
-    font-size: 26px;
+    font-size: 24px;
     font-weight: 700;
-    margin-top: 6px;
+    margin-top: 4px;
     letter-spacing: -0.3px;
+    line-height: 1.2;
   }
   .subtitle{
     color: var(--text-dim);
-    font-size: 13px;
-    margin-top: 4px;
+    font-size: 12px;
+    margin-top: 3px;
+    line-height: 1.4;
   }
   .controls{
-    display:flex; align-items:center; gap:10px;
+    display:flex; align-items:center; gap:8px;
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: 11px;
   }
   .rate-toggle{
     display:flex; border:1px solid var(--line); border-radius:6px; overflow:hidden;
@@ -85,11 +89,12 @@
   /* status bar */
   .status{
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: 11px;
     color: var(--text-dim);
-    display:flex; align-items:center; gap:8px;
-    margin-bottom: 20px;
-    min-height: 18px;
+    display:flex; align-items:flex-start; gap:7px;
+    margin-bottom: 18px;
+    min-height: 16px;
+    line-height: 1.4;
   }
   .status .dot{
     width:7px; height:7px; border-radius:50%;
@@ -99,23 +104,24 @@
   .status.speaking .dot{ background: var(--teal); box-shadow: 0 0 8px var(--teal); }
 
   /* channel = section */
-  .channel{ margin-bottom: 34px; }
+  .channel{ margin-bottom: 28px; }
   .channel-head{
-    display:flex; align-items:center; gap:12px;
-    margin-bottom: 12px;
+    display:flex; align-items:center; gap:8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
   }
   .ch-tag{
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: 10px;
     color: var(--amber);
     border: 1px solid var(--amber-dim);
-    padding: 3px 8px;
+    padding: 2px 7px;
     border-radius: 4px;
     letter-spacing: 1px;
     white-space: nowrap;
   }
-  .ch-title{ font-size: 17px; font-weight: 700; }
-  .ch-title-sub{ color: var(--text-dim); font-size: 12px; margin-left: 2px;}
+  .ch-title{ font-size: 16px; font-weight: 700; }
+  .ch-title-sub{ color: var(--text-dim); font-size: 11px; margin-left: 2px;}
   .play-all{
     margin-left:auto;
     background: transparent;
@@ -123,61 +129,67 @@
     color: var(--text-dim);
     font-family: var(--mono);
     font-size: 11px;
-    padding: 6px 10px;
-    border-radius: 6px;
+    padding: 8px 12px;
+    border-radius: 8px;
     cursor: pointer;
     white-space: nowrap;
     transition: border-color .15s, color .15s;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
-  .play-all:hover{ border-color: var(--teal); color: var(--teal); }
+  .play-all:active{ border-color: var(--teal); color: var(--teal); }
 
   /* card */
   .card{
-    display:flex; align-items:flex-start; gap:14px;
+    display:flex; align-items:flex-start; gap:12px;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 13px 14px;
-    margin-bottom: 8px;
+    border-radius: 12px;
+    padding: 14px 12px;
+    margin-bottom: 10px;
     cursor: default;
     transition: background .15s, border-color .15s;
     position: relative;
   }
-  .card:hover{ background: var(--panel-hi); }
+  .card:active{ background: var(--panel-hi); }
   .card.is-playing{
     border-color: var(--teal);
     background: var(--panel-hi);
   }
   .num{
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: 10px;
     color: var(--text-dim);
-    width: 26px;
+    width: 22px;
     flex-shrink: 0;
     padding-top: 3px;
+    text-align: center;
   }
   .card.is-playing .num{ color: var(--teal); }
   .txt{ flex: 1; min-width: 0; }
   .en{
-    font-size: 14.5px;
+    font-size: 15px;
     font-weight: 600;
-    line-height: 1.7;
+    line-height: 1.75;
+    word-break: break-word;
   }
   .zh{
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--text-dim);
-    margin-top: 3px;
+    margin-top: 4px;
+    line-height: 1.4;
   }
 
   /* ─── 可点击单词 ─── */
   .en .w{
     cursor: pointer;
     border-bottom: 1px dashed rgba(255,255,255,0.08);
-    padding: 0 1px;
+    padding: 2px 1px;
     border-radius: 3px;
     transition: all .12s;
     position: relative;
     white-space: nowrap;
+    -webkit-tap-highlight-color: rgba(255,176,32,0.15);
   }
   .en .w:hover{
     background: rgba(255,176,32,0.10);
@@ -206,12 +218,12 @@
   .word-tip{
     position: fixed;
     z-index: 1000;
-    max-width: 300px;
+    max-width: min(300px, calc(100vw - 24px));
     background: #1a2430;
     border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 8px 12px;
-    font-size: 13px;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 14px;
     line-height: 1.5;
     color: var(--text);
     box-shadow: 0 6px 24px rgba(0,0,0,0.5);
@@ -226,7 +238,7 @@
   .word-tip .tip-word{
     font-weight: 700;
     color: var(--teal);
-    font-size: 12px;
+    font-size: 13px;
   }
   .word-tip .tip-meaning{
     margin-top: 2px;
@@ -234,6 +246,7 @@
   .word-tip .tip-notfound{
     color: var(--text-dim);
     font-style: italic;
+    font-size: 12px;
   }
   .word-tip .tip-arrow{
     position: absolute;
@@ -248,7 +261,7 @@
   /* ─── play button ─── */
   .playbtn{
     flex-shrink: 0;
-    width: 34px; height: 34px;
+    width: 40px; height: 40px;
     border-radius: 50%;
     background: var(--bg);
     border: 1px solid var(--line);
@@ -257,9 +270,9 @@
     cursor: pointer;
     margin-top: 0;
   }
-  .card:hover .playbtn{ border-color: var(--amber); }
+  .card:active .playbtn{ border-color: var(--amber); }
   .card.is-playing .playbtn{ background: var(--teal); border-color: var(--teal); }
-  .playbtn svg{ width:13px; height:13px; fill: var(--text-dim); }
+  .playbtn svg{ width:15px; height:15px; fill: var(--text-dim); }
   .card.is-playing .playbtn svg{ fill: #06231f; }
 
   /* waveform mini */
@@ -281,7 +294,22 @@
   .vocab .card{ margin-bottom:0; }
   @media (max-width: 520px){
     .vocab{ grid-template-columns: 1fr; }
-    h1{ font-size: 22px; }
+    h1{ font-size: 20px; }
+    .en{ font-size: 14px; }
+    .zh{ font-size: 12px; }
+    .num{ width: 18px; }
+    .playbtn{ width: 36px; height: 36px; }
+    .playbtn svg{ width: 13px; height: 13px; }
+    .channel-head{ gap: 6px; }
+    .ch-title-sub{ display: none; }
+  }
+  @media (max-width: 380px){
+    h1{ font-size: 17px; }
+    .controls{ font-size: 10px; }
+    .rate-toggle button{ padding: 6px 9px; font-size: 11px; }
+    .card{ padding: 12px 10px; gap: 8px; }
+    .en{ font-size: 13px; }
+    .num{ display: none; }
   }
 
   footer{
@@ -322,12 +350,15 @@
 
   <div class="status" id="statusBar">
     <span class="dot"></span>
-    <span id="statusText">待机中 · 点击单词查意思，点击 ▶ 朗读整句</span>
+    <span id="statusText">待机中 · 点单词查意思，点 ▶ 朗读</span>
   </div>
 
   <div id="channels"></div>
 
-  <footer>SPEECH ENGINE: Web Speech API (en-US) &middot; 点击单词弹出中文释义</footer>
+  <footer>
+    <span>🔊 系统 TTS 朗读 · 点单词查中文释义</span>
+    <span style="display:block;margin-top:4px;opacity:0.6">📱 Android 建议安装「Google 文字转语音」提升音质</span>
+  </footer>
 </div>
 
 <!-- ─── 单词释义弹窗 ─── -->
@@ -349,9 +380,34 @@ let currentUtterance = null;
 let selectedVoice = null;
 let rate = 1;
 
+let _voiceRetries = 0;
+
 function pickVoice(){
   const voices = speechSynthesis.getVoices();
-  selectedVoice = voices.find(v => v.lang === "en-US") || voices.find(v => v.lang.startsWith("en")) || null;
+  if (!voices.length && _voiceRetries < 20) {
+    _voiceRetries++;
+    setTimeout(pickVoice, 200);
+    return;
+  }
+
+  // 优先策略：Google > 女性名 > 第一个 en
+  let found;
+  // 1. 找 "Google US English" (Android 上音质最好)
+  found = voices.find(v => v.lang === "en-US" && /Google/i.test(v.name));
+  // 2. 找女性声音 (female / Zira / Samantha)
+  if (!found) found = voices.find(v => v.lang === "en-US" && /female|zira|samantha/i.test(v.name));
+  // 3. 任意 en-US
+  if (!found) found = voices.find(v => v.lang === "en-US");
+  // 4. 任意英文
+  if (!found) found = voices.find(v => v.lang.startsWith("en"));
+  selectedVoice = found || null;
+
+  // 如果是第一次加载到语音，刷新状态提示
+  const box = document.getElementById('unsupportedBox');
+  if (selectedVoice && box.innerHTML) box.innerHTML = '';
+  if (!selectedVoice && !box.innerHTML) {
+    box.innerHTML = '<div class="unsupported">⚠️ 手机未检测到英文语音，请在系统设置 → 语言和输入法 → 文字转语音(TTS)中下载英文语音</div>';
+  }
 }
 speechSynthesis.onvoiceschanged = pickVoice;
 pickVoice();
@@ -384,16 +440,18 @@ function speakOne(text, cardEl, onDone){
   if(selectedVoice) utter.voice = selectedVoice;
   utter.onstart = () => {
     if(cardEl) cardEl.classList.add('is-playing');
-    setStatus("🔊 " + text, true);
+    const short = text.length > 50 ? text.slice(0, 48) + '…' : text;
+    setStatus("🔊 " + short, true);
   };
   utter.onend = () => {
     if(cardEl) cardEl.classList.remove('is-playing');
-    setStatus("待机中 · 点击单词查意思，点击 ▶ 朗读整句", false);
+    setStatus("待机中 · 点单词查意思，点 ▶ 朗读", false);
     if(onDone) onDone();
   };
   utter.onerror = () => {
     if(cardEl) cardEl.classList.remove('is-playing');
-    setStatus("待机中", false);
+    if(utter.error === "interrupted") return;
+    setStatus("⚠️ 朗读失败，检查手机 TTS 设置", false);
   };
   currentUtterance = utter;
   speechSynthesis.speak(utter);
